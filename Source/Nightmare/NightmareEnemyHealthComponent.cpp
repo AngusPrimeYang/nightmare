@@ -5,8 +5,8 @@
 UNightmareEnemyHealthComponent::UNightmareEnemyHealthComponent()
 {
 	PrimaryComponentTick.bCanEverTick = false;
-	MaxHealth = 25.0f;
-	CurrentHealth = 25.0f;
+	MaxHealth = 250.0f;
+	CurrentHealth = 250.0f;
 	bIsDepleted = false;
 }
 

@@ -9,8 +9,9 @@ UNightmareEnemyRoller::UNightmareEnemyRoller()
 	MoveSpeedMax = 520.0f;
 	AttackPowerMin = 5.0f;
 	AttackPowerMax = 20.0f;
-	HealthMin = 5.0f;
-	HealthMax = 70.0f;
+	// 10x sync with player MaxStamina 1000 (was 5–70 when Max was 100).
+	HealthMin = 50.0f;
+	HealthMax = 700.0f;
 	// More Wander so motion isn't "always chase at similar feel".
 	ChaseModeChance = 0.50f;
 	HoverLocomotionChance = 0.50f;

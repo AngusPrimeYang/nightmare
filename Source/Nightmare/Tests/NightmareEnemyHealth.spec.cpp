@@ -19,9 +19,21 @@ void FNightmareEnemyHealthSpec::Define()
 {
 	Describe("UNightmareEnemyHealthComponent", [this]()
 	{
+		It("defaults MaxHealth to 250 matching MaxStamina 1000 baseline", [this]()
+		{
+			UNightmareEnemyHealthComponent* Health = NewObject<UNightmareEnemyHealthComponent>(GetTransientPackage());
+			TestEqual(TEXT("default max"), Health->GetMaxHealth(), 250.0f);
+			TestEqual(TEXT("default current"), Health->GetCurrentHealth(), 250.0f);
+			TestEqual(
+				TEXT("matches formula"),
+				Health->GetMaxHealth(),
+				UNightmareEnemyHealthComponent::ComputeDefaultBaseline(1000.0f));
+		});
+
 		It("ComputeDefaultBaseline equals PlayerMaxStamina divided by 4", [this]()
 		{
 			TestEqual(TEXT("100 -> 25"), UNightmareEnemyHealthComponent::ComputeDefaultBaseline(100.0f), 25.0f);
+			TestEqual(TEXT("1000 -> 250"), UNightmareEnemyHealthComponent::ComputeDefaultBaseline(1000.0f), 250.0f);
 			TestEqual(TEXT("min 1"), UNightmareEnemyHealthComponent::ComputeDefaultBaseline(0.0f), 1.0f);
 		});
 
@@ -75,21 +87,21 @@ void FNightmareEnemyHealthSpec::Define()
 			}
 		});
 
-		It("default RollHealth range is 5 to 70", [this]()
+		It("default RollHealth range is 50 to 700", [this]()
 		{
 			UNightmareEnemyRoller* Roller = NewObject<UNightmareEnemyRoller>(GetTransientPackage());
-			TestEqual(TEXT("min default"), Roller->HealthMin, 5.0f);
-			TestEqual(TEXT("max default"), Roller->HealthMax, 70.0f);
+			TestEqual(TEXT("min default"), Roller->HealthMin, 50.0f);
+			TestEqual(TEXT("max default"), Roller->HealthMax, 700.0f);
 			Roller->SetRandomSeed(9);
 			bool bSawLow = false;
 			bool bSawHigh = false;
 			for (int32 i = 0; i < 96; ++i)
 			{
 				const float Health = Roller->RollHealth();
-				TestTrue(TEXT(">= 5"), Health >= 5.0f);
-				TestTrue(TEXT("<= 70"), Health <= 70.0f);
-				if (Health <= 20.0f) { bSawLow = true; }
-				if (Health >= 50.0f) { bSawHigh = true; }
+				TestTrue(TEXT(">= 50"), Health >= 50.0f);
+				TestTrue(TEXT("<= 700"), Health <= 700.0f);
+				if (Health <= 200.0f) { bSawLow = true; }
+				if (Health >= 500.0f) { bSawHigh = true; }
 			}
 			TestTrue(TEXT("saw low band"), bSawLow);
 			TestTrue(TEXT("saw high band"), bSawHigh);

@@ -26,6 +26,7 @@ void FNightmareProjectileSpec::Define()
 		It("ComputeDefaultDamage equals PlayerMaxStamina divided by 20", [this]()
 		{
 			TestEqual(TEXT("100 stamina"), ANightmareProjectileActor::ComputeDefaultDamage(100.0f), 5.0f);
+			TestEqual(TEXT("1000 stamina"), ANightmareProjectileActor::ComputeDefaultDamage(1000.0f), 50.0f);
 			TestEqual(TEXT("0 stamina"), ANightmareProjectileActor::ComputeDefaultDamage(0.0f), 0.0f);
 		});
 

@@ -72,7 +72,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Nightmare|Enemy|Roll", meta = (ClampMin = "0.0"))
 	float AttackPowerMax;
 
-	/** P18: rolled MaxHealth range (clamped to >= 1). Default centers on 25 (= 100/4). */
+	/** P18: rolled MaxHealth range (clamped to >= 1). Absolute band 50–700 (10x with MaxStamina 1000). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Nightmare|Enemy|Roll", meta = (ClampMin = "1.0"))
 	float HealthMin;
 

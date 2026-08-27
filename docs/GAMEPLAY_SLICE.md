@@ -42,7 +42,7 @@
 
 | 參數 | 起始假設 |
 |------|----------|
-| `MaxStamina` | 100 |
+| `MaxStamina` | **1000** |
 | `StaminaDrainPerSecond` | > 0（實作預設 5） |
 | `SurviveDurationSeconds` | 120 |
 | 物品 `MaxUses` | ≥ 1 |
@@ -179,8 +179,8 @@ MCP 改完關卡後 **務必 Ctrl+S**。
 | P14 | `[x]` | **子彈速度為可調參數** | 預設 `WalkSpeed×10`（600→**6000**）；`ProjectileSpeed` UPROPERTY；BeginPlay 從 baseline 同步。Spec 鎖公式。 |
 | P15 | `[x]` | **子彈彈道為可調參數** | v1 `ENightmareProjectileTrajectory::StraightLine`（無重力）；`TickFlight` 沿 `FlightDirection` 等速。 |
 | P16 | `[x]` | **子彈大小為可調參數** | 預設 half-extents `(40,4,4)` 長條；`HitBox`＋`GrayboxMesh` 共用 `ProjectileHalfExtents`。 |
-| P17 | `[x]` | **子彈傷害為可調參數** | 預設 `MaxStamina/20`（100→**5**）；只打敵人（ignore Pawn）。Spec 鎖公式。 |
-| P18 | `[x]` | **敵人賦予體力（可調＋生成時 roll）** | `UNightmareEnemyHealthComponent`；基準 25（100/4）；`RollHealth` 預設 **5–70**、≥1；與玩家體力分離、無全局消耗。Spec：`Nightmare.EnemyHealth`。 |
+| P17 | `[x]` | **子彈傷害為可調參數** | 預設 `MaxStamina/20`（1000→**50**）；只打敵人（ignore Pawn）。Spec 鎖公式。 |
+| P18 | `[x]` | **敵人賦予體力（可調＋生成時 roll）** | `UNightmareEnemyHealthComponent`；基準公式 `MaxStamina/4`（1000→250）；`RollHealth` 絕對帶 **50–700**（隨 MaxStamina 10×）、≥1；與玩家體力分離、無全局消耗。Spec：`Nightmare.EnemyHealth`。 |
 | P19 | `[x]` | **敵人中彈扣體力、歸零消失** | `TryTakeProjectileHit` / `TryApplyHitToEnemy`；HP≤0 → Despawn（碰玩家 P6 仍獨立）。Spec 9 綠，2026-08-13。 |
 
 ### 7.3 流程／UI

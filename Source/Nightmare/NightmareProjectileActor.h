@@ -30,7 +30,7 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Nightmare|Projectile")
 	static float ComputeDefaultSpeed(float WalkSpeed);
 
-	/** P17 default = PlayerMaxStamina / 20 (100 -> 5). */
+	/** P17 default = PlayerMaxStamina / 20 (1000 -> 50). */
 	UFUNCTION(BlueprintPure, Category = "Nightmare|Projectile")
 	static float ComputeDefaultDamage(float PlayerMaxStamina);
 

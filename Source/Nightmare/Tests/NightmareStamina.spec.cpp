@@ -16,6 +16,17 @@ void FNightmareStaminaSpec::Define()
 {
 	Describe("UNightmareStaminaComponent", [this]()
 	{
+		It("defaults MaxStamina and CurrentStamina to 1000", [this]()
+		{
+			UNightmareStaminaComponent* Stamina = NewObject<UNightmareStaminaComponent>(GetTransientPackage());
+			TestNotNull(TEXT("stamina component"), Stamina);
+
+			TestEqual(TEXT("default max"), Stamina->GetMaxStamina(), 1000.0f);
+			TestEqual(TEXT("default current"), Stamina->GetCurrentStamina(), 1000.0f);
+			TestEqual(TEXT("default drain"), Stamina->GetStaminaDrainPerSecond(), 5.0f);
+			TestFalse(TEXT("not depleted by default"), Stamina->IsDepleted());
+		});
+
 		It("resets CurrentStamina to MaxStamina", [this]()
 		{
 			UNightmareStaminaComponent* Stamina = NewObject<UNightmareStaminaComponent>(GetTransientPackage());

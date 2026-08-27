@@ -6,8 +6,8 @@ UNightmareStaminaComponent::UNightmareStaminaComponent()
 {
 	PrimaryComponentTick.bCanEverTick = false;
 
-	MaxStamina = 100.0f;
-	CurrentStamina = 100.0f;
+	MaxStamina = 1000.0f;
+	CurrentStamina = 1000.0f;
 	StaminaDrainPerSecond = 5.0f;
 	bIsDepleted = false;
 }

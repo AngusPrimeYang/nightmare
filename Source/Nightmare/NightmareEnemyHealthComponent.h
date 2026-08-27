@@ -36,7 +36,7 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Nightmare|EnemyHealth")
 	bool IsDepleted() const { return bIsDepleted; }
 
-	/** P18 default baseline = PlayerMaxStamina / 4 (100 -> 25). */
+	/** P18 default baseline = PlayerMaxStamina / 4 (1000 -> 250). */
 	UFUNCTION(BlueprintPure, Category = "Nightmare|EnemyHealth")
 	static float ComputeDefaultBaseline(float PlayerMaxStamina);
 
