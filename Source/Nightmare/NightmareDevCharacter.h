@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "InputActionValue.h"
+#include "NightmareCameraViewTypes.h"
 #include "NightmareProjectileTypes.h"
 #include "NightmareDevCharacter.generated.h"
 
@@ -21,7 +22,7 @@ class UStaticMeshComponent;
 class ANightmareProjectileActor;
 
 /**
- * Dev Character: components + Enhanced Input + P10 select/use + P11 jump + P13 fire projectile.
+ * Dev Character: components + Enhanced Input + P10 select/use + P11 jump + P13 fire projectile + C1 camera view.
  */
 UCLASS(Blueprintable)
 class NIGHTMARE_API ANightmareDevCharacter : public ACharacter
@@ -71,6 +72,30 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Nightmare|Dev")
 	float GetProjectileDamage() const { return ProjectileDamage; }
+
+	UFUNCTION(BlueprintCallable, Category = "Nightmare|Camera")
+	void ApplyCameraView();
+
+	UFUNCTION(BlueprintCallable, Category = "Nightmare|Camera")
+	void ToggleCameraView();
+
+	UFUNCTION(BlueprintCallable, Category = "Nightmare|Camera")
+	void SetCameraViewMode(ENightmareCameraViewMode NewMode);
+
+	UFUNCTION(BlueprintCallable, Category = "Nightmare|Camera")
+	void SetCameraShoulder(ENightmareCameraShoulder NewShoulder);
+
+	UFUNCTION(BlueprintPure, Category = "Nightmare|Camera")
+	ENightmareCameraViewMode GetCameraViewMode() const { return CameraViewMode; }
+
+	UFUNCTION(BlueprintPure, Category = "Nightmare|Camera")
+	ENightmareCameraShoulder GetCameraShoulder() const { return CameraShoulder; }
+
+	UFUNCTION(BlueprintPure, Category = "Nightmare|Camera")
+	USpringArmComponent* GetCameraBoom() const { return CameraBoom; }
+
+	UFUNCTION(BlueprintPure, Category = "Nightmare|Camera")
+	bool IsViewHidingOwnerMesh() const;
 
 protected:
 	virtual void BeginPlay() override;
@@ -140,6 +165,21 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Nightmare|Projectile", meta = (ClampMin = "0.0"))
 	float ProjectileSpawnForwardOffset;
 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Nightmare|Camera")
+	ENightmareCameraViewMode CameraViewMode;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Nightmare|Camera")
+	ENightmareCameraShoulder CameraShoulder;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Nightmare|Camera", meta = (ClampMin = "0.0"))
+	float ThirdPersonArmLength;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Nightmare|Camera")
+	FVector ThirdPersonSocketOffset;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Nightmare|Camera")
+	FVector FirstPersonEyeOffset;
+
 	UPROPERTY()
 	TObjectPtr<UInputMappingContext> MappingContext;
 
@@ -169,4 +209,7 @@ protected:
 
 	UPROPERTY()
 	TObjectPtr<UInputAction> FireAction;
+
+	UPROPERTY()
+	TObjectPtr<UInputAction> ToggleViewAction;
 };

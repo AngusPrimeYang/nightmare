@@ -41,6 +41,11 @@ ANightmareDevCharacter::ANightmareDevCharacter()
 	ProjectileTrajectory = ENightmareProjectileTrajectory::StraightLine;
 	ProjectileHalfExtents = FVector(40.0f, 8.0f, 8.0f);
 	ProjectileSpawnForwardOffset = 120.0f;
+	CameraViewMode = ENightmareCameraViewMode::ThirdPerson;
+	CameraShoulder = ENightmareCameraShoulder::Right;
+	ThirdPersonArmLength = 400.0f;
+	ThirdPersonSocketOffset = FVector(0.0f, 70.0f, 55.0f);
+	FirstPersonEyeOffset = FVector(12.0f, 0.0f, 64.0f);
 
 	bUseControllerRotationPitch = false;
 	bUseControllerRotationYaw = false;
@@ -55,7 +60,6 @@ ANightmareDevCharacter::ANightmareDevCharacter()
 
 	CameraBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraBoom"));
 	CameraBoom->SetupAttachment(RootComponent);
-	CameraBoom->TargetArmLength = 400.0f;
 	CameraBoom->bUsePawnControlRotation = true;
 
 	FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
@@ -88,6 +92,8 @@ ANightmareDevCharacter::ANightmareDevCharacter()
 	Inventory = CreateDefaultSubobject<UNightmareInventoryComponent>(TEXT("NightmareInventory"));
 	Match = CreateDefaultSubobject<UNightmareMatchComponent>(TEXT("NightmareMatch"));
 	PlayerEffects = CreateDefaultSubobject<UNightmarePlayerEffectComponent>(TEXT("NightmarePlayerEffects"));
+
+	ApplyCameraView();
 }
 
 float ANightmareDevCharacter::ComputeLookPitchInput(float MouseY, bool bInvertY)
@@ -126,10 +132,67 @@ void ANightmareDevCharacter::ResetForNewRound()
 	ClampSelectedInventorySlot();
 }
 
+void ANightmareDevCharacter::ApplyCameraView()
+{
+	const FNightmareCameraViewPose Pose = FNightmareCameraViewPose::Compute(
+		CameraViewMode,
+		CameraShoulder,
+		ThirdPersonArmLength,
+		ThirdPersonSocketOffset,
+		FirstPersonEyeOffset);
+
+	if (CameraBoom)
+	{
+		CameraBoom->TargetArmLength = Pose.TargetArmLength;
+		CameraBoom->SocketOffset = Pose.SocketOffset;
+		CameraBoom->bDoCollisionTest = Pose.bDoCollisionTest;
+	}
+
+	if (GrayboxBody)
+	{
+		GrayboxBody->SetOwnerNoSee(Pose.bHideOwnerMesh);
+	}
+	if (GrayboxHead)
+	{
+		GrayboxHead->SetOwnerNoSee(Pose.bHideOwnerMesh);
+	}
+
+	bUseControllerRotationYaw = Pose.bUseControllerRotationYaw;
+	if (UCharacterMovementComponent* Movement = GetCharacterMovement())
+	{
+		Movement->bOrientRotationToMovement = Pose.bOrientRotationToMovement;
+	}
+}
+
+void ANightmareDevCharacter::ToggleCameraView()
+{
+	CameraViewMode = (CameraViewMode == ENightmareCameraViewMode::ThirdPerson)
+		? ENightmareCameraViewMode::FirstPerson
+		: ENightmareCameraViewMode::ThirdPerson;
+	ApplyCameraView();
+}
+
+void ANightmareDevCharacter::SetCameraViewMode(ENightmareCameraViewMode NewMode)
+{
+	CameraViewMode = NewMode;
+	ApplyCameraView();
+}
+
+void ANightmareDevCharacter::SetCameraShoulder(ENightmareCameraShoulder NewShoulder)
+{
+	CameraShoulder = NewShoulder;
+	ApplyCameraView();
+}
+
+bool ANightmareDevCharacter::IsViewHidingOwnerMesh() const
+{
+	return GrayboxBody && GrayboxBody->bOwnerNoSee;
+}
+
 void ANightmareDevCharacter::EnsureInputAssets()
 {
 	if (MoveAction && LookAction && JumpAction && CollectAction && UseSelectedSlotAction && SelectSlot0Action
-		&& SelectSlot1Action && SelectSlot2Action && FireAction && MappingContext)
+		&& SelectSlot1Action && SelectSlot2Action && FireAction && ToggleViewAction && MappingContext)
 	{
 		return;
 	}
@@ -160,6 +223,9 @@ void ANightmareDevCharacter::EnsureInputAssets()
 
 	FireAction = NewObject<UInputAction>(this, TEXT("IA_DevFire"), RF_Transient);
 	FireAction->ValueType = EInputActionValueType::Boolean;
+
+	ToggleViewAction = NewObject<UInputAction>(this, TEXT("IA_DevToggleView"), RF_Transient);
+	ToggleViewAction->ValueType = EInputActionValueType::Boolean;
 
 	MappingContext = NewObject<UInputMappingContext>(this, TEXT("IMC_Dev"), RF_Transient);
 
@@ -192,6 +258,7 @@ void ANightmareDevCharacter::EnsureInputAssets()
 	MappingContext->MapKey(SelectSlot1Action, EKeys::Two);
 	MappingContext->MapKey(SelectSlot2Action, EKeys::Three);
 	MappingContext->MapKey(FireAction, EKeys::LeftMouseButton);
+	MappingContext->MapKey(ToggleViewAction, EKeys::V);
 }
 
 void ANightmareDevCharacter::AddMappingContext()
@@ -230,6 +297,7 @@ void ANightmareDevCharacter::BeginPlay()
 		PlayerEffects->CaptureBaselineFromMovement(GetCharacterMovement());
 	}
 	SyncProjectileDefaultsFromBaselines();
+	ApplyCameraView();
 }
 
 void ANightmareDevCharacter::PawnClientRestart()
@@ -424,12 +492,20 @@ void ANightmareDevCharacter::DrawDevStatusHud() const
 	}
 	GEngine->AddOnScreenDebugMessage(105, 0.0f, FColor::Orange, EnemyLine);
 
+	const TCHAR* ViewLabel = (CameraViewMode == ENightmareCameraViewMode::FirstPerson) ? TEXT("1P") : TEXT("3P");
+	const TCHAR* ShoulderLabel = (CameraShoulder == ENightmareCameraShoulder::Left) ? TEXT("L") : TEXT("R");
+	GEngine->AddOnScreenDebugMessage(
+		106,
+		0.0f,
+		FColor::Silver,
+		FString::Printf(TEXT("View: %s  Shoulder: %s"), ViewLabel, ShoulderLabel));
+
 	GEngine->AddOnScreenDebugMessage(
 		103,
 		0.0f,
 		FColor::White,
 		FString::Printf(
-			TEXT("WASD Move  Space Jump  LMB Fire(%.0f/%.0f)  E Collect  1/2/3 Select  F Use  |  Touch enemy=hit"),
+			TEXT("WASD Move  Space Jump  LMB Fire(%.0f/%.0f)  E Collect  1/2/3 Select  F Use  V View  |  Touch enemy=hit"),
 			ProjectileSpeed,
 			ProjectileDamage));
 }
@@ -456,6 +532,7 @@ void ANightmareDevCharacter::SetupPlayerInputComponent(UInputComponent* PlayerIn
 	EIC->BindAction(SelectSlot1Action, ETriggerEvent::Started, this, &ANightmareDevCharacter::SelectSlot1);
 	EIC->BindAction(SelectSlot2Action, ETriggerEvent::Started, this, &ANightmareDevCharacter::SelectSlot2);
 	EIC->BindAction(FireAction, ETriggerEvent::Started, this, &ANightmareDevCharacter::TryFireProjectile);
+	EIC->BindAction(ToggleViewAction, ETriggerEvent::Started, this, &ANightmareDevCharacter::ToggleCameraView);
 }
 
 void ANightmareDevCharacter::Move(const FInputActionValue& Value)

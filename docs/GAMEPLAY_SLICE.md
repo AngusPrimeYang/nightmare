@@ -1,8 +1,8 @@
 # Nightmare — 玩法契約（第一垂直切片）
 
-> 更新日期：2026-08-13  
+> 更新日期：2026-08-27  
 > 用途：追蹤「做了什麼／做到哪」；行為對錯以 Automation Spec（`Nightmare.*`）為準，本頁只記規則與進度。  
-> 不綁鏡頭／類型（第一人稱、第三人稱、橫版等之後再掛呈現層）。
+> 呈現層：可切第一／第三人稱（**V**）；第三人稱肩偏移，避免身體擋住準心。
 
 ---
 
@@ -35,8 +35,8 @@
 | 物品 delta | 可正可負 | 風險／報酬；負值不是 bug |
 | 刷物節奏 | 隨機區間 `[Min, Max]` 秒 | Spec 可注入時間／假隨機 |
 | 同時勝負 | **Failed 優先** | 同一幀體力 ≤0 與時限到達 → Failed |
-| 呈現 | 未定 | Dev Map + 預設 Pawn 僅煙霧；不鎖人稱 |
-| Dev 移動 | WASD＋滑鼠＋**Space 跳躍** | `ANightmareDevCharacter` Enhanced Input；`JumpZVelocity=700` |
+| 呈現 | **1P／3P 可切** | 預設第三人稱右肩偏移；**V** 切第一人稱；肩側可設 Left／Right。Spec：`Nightmare.CameraView` |
+| Dev 移動 | WASD＋滑鼠＋**Space 跳躍**＋**V 視角** | `ANightmareDevCharacter` Enhanced Input；`JumpZVelocity=700` |
 
 數值表（實作時以 C++ / Spec 為準，此處為起始假設，可調）：
 
@@ -70,6 +70,7 @@
 | 子彈 | `Nightmare.Projectile` | `[x]` | P13–P17：`ANightmareProjectileActor` 直線飛行＋可調速度／傷害／尺寸 |
 | 敵人體力 | `Nightmare.EnemyHealth` | `[x]` | P18–P19：`UNightmareEnemyHealthComponent`＋中彈扣血歸零 Despawn |
 | 流程／UI | `Nightmare.Flow` | `[x]` | U1–U8：`ANightmareFlowGameMode`＋C++ UMG 主選單／失敗 popup＋10 秒倒數 |
+| 鏡頭視角 | `Nightmare.CameraView` | `[x]` | C1：1P／3P 切換；3P 右肩偏移（可改左肩）；射擊仍沿 `FollowCamera` |
 
 **完成定義：** 上表 Spec 綠 + 本頁勾選。Dev Map / Pawn 視覺組裝見 §4，不算本表阻塞。
 
@@ -81,7 +82,7 @@
 2. 規則層 `Stamina` → `Item` → `Inventory` → `Match` → `Spawn` → `Pickup`：**完成**  
 3. **Editor 組裝：** 見 **`docs/EDITOR_DEV_SETUP.md`** — 步驟 6–9B + Pickup 煙霧已過（移動／E 撿／F 用／Dev HUD）  
 4. **物品 P1–P11 + 敵人 P4–P12 + 射擊 P13–P19 已落地**；§7.1 G4 子彈灰盒仍 optional  
-5. 其後鏡頭／美術換皮  
+5. **鏡頭 C1 已落地**（1P／3P＋3P 肩偏移）；其後美術換皮  
 
 ---
 
@@ -110,7 +111,7 @@
 
 ---
 
-## 7. 待辦 backlog（2026-08-13）
+## 7. 待辦 backlog（2026-08-27）
 
 > 來源：產品／呈現討論收斂。灰盒可用 MCP／人工組裝；玩法規則仍以 C++ + Spec 為準。
 
@@ -198,3 +199,9 @@ MCP 改完關卡後 **務必 Ctrl+S**。
 | U8 | `[x]` | **倒數歸零自動回選單** | popup 倒數至 **0** 時，等同自動執行 **回到選單**（U7）；未手動選擇亦離開本局。 |
 
 **實作提示（非阻塞）：** 可用 `UGameInstance` 或專用 `UNightmareFlowSubsystem` 管 Menu ↔ Level 狀態；Failed 時 `SetGamePaused` + 僅 UI 可輸入；Spec filter 建議 `Nightmare.Flow`（倒數、Failed 觸發、Restart、回選單）。
+
+### 7.4 呈現／鏡頭
+
+| # | 狀態 | 項目 | 備註 |
+|---|------|------|------|
+| C1 | `[x]` | **第一／第三人稱切換** | **V** 只切 1P↔3P。預設 3P 右肩 `SocketOffset (0, 70, 55)`、臂長 400；左肩 Y 取負。1P 臂長 0、眼高 `(12, 0, 64)`、`OwnerNoSee` 藏灰盒、角色 yaw 跟相機。射擊仍沿 `FollowCamera`。肩側為 `UPROPERTY`／`SetCameraShoulder`，不佔第二顆鍵。Spec：`Nightmare.CameraView`。 |
