@@ -1,25 +1,29 @@
-# Nightmare — 新 Session 精簡交接（2026-08-27）
+# Nightmare — 新 Session 精簡交接（2026-09-10）
 
 > 開新 chat 時把本檔貼給 Agent，或說「依 docs/SESSION_HANDOFF.md 繼續」。
 
 ## 現況（一句）
 
-**MaxStamina 預設 1000**（drain 仍 5/s ≈200s 純耗盡）；C1 Spec 已綠。下一刀：PIE 驗體感／§7.3，或美術換皮。
+**U9 功能列** Spec 已綠；**U5 失敗 popup** 已修（UE 5.8 PlayerController 預設不 Tick）。PIE：血條歸零應出「體力歸零」＋10 秒倒數。
 
-## C1 驗證（已過 Spec）
+## U9 驗證（Spec 已過；PIE 待勾）
 
-| 契約 | 結果 |
-|------|------|
-| 預設 ThirdPerson + Right，`SocketOffset.Y > 0` | Success |
-| `ToggleCameraView` 1P↔3P，肩側不變 | Success |
-| Left 肩 `Y` 取負 | Success |
-| FirstPerson：臂長 0、眼高、藏 mesh | Success |
+| 契約 | Spec | PIE |
+|------|------|-----|
+| 10 格體力＋4 格預留；頭青綠／尾深紅可辨 | Success | `[ ]` `GAMEPLAY_SLICE` U9.1–U9.3 |
+| 三格空／持有；撿入亮、用盡回空；選中金框 | Success | `[ ]` U9.4–U9.6 |
+| 加速／跳躍／勝負／敵人／視角色塊 | Success | `[ ]` U9.7 |
+| 測試模式關＝無常駐字；開才有數字／WASD | Success | `[ ]` U9.8 |
+
+清單全文：`docs/GAMEPLAY_SLICE.md` §7.3.1；Editor 步驟：`docs/EDITOR_DEV_SETUP.md` 步驟 11。通過後把 `[ ]` 改 `[x]` 並在 Editor 文件「勾選紀錄」記日期。
 
 ## PIE 備註
 
+- 進關看**畫面左上色塊**，不要再找 `Stamina: 1000 / 1000`
+- 要對數字：選中 Pawn → Details → **Nightmare|HUD → Test Mode Hud**
 - **LMB** 沿相機方向射長條灰盒子彈（spd≈6000、dmg≈**50**＝Max/20）；敵人 debug 顯示 `HP cur/max`
 - **V** 切 1P／3P；3P 預設右肩，準心不應被身體擋住。Details 可改 `CameraShoulder` 為 Left
-- 玩家體力預設 **1000**；敵人 HP roll **50–700**（dmg≈50 時約 1–14 發，與舊 5/5–70 手感同級）
+- 玩家體力預設 **1000**（drain 5/s ≈200s 純耗盡；SurviveDuration 120 可撐過）；敵人 HP roll **50–700**
 - P12 仍有效：Hover 球／Walk 方塊
 - 牆要擋：`BP_GrayCube` → CubeMesh → **BlockAll** → Compile → Ctrl+S
 
@@ -29,6 +33,7 @@
 
 ## 請你（下一 Session）
 
-1. **PIE 驗體力體感**：HUD 應見 `1000`；純耗盡約 200s（SurviveDuration 120 可撐過）
-2. **PIE 驗 §7.3**（若尚未）：主選單 → 開始遊戲 → 體力歸零 popup／倒數／繼續／回選單
-3. 美術換皮
+1. **PIE 勾 U9**（`EDITOR_DEV_SETUP` 步驟 11／`GAMEPLAY_SLICE` §7.3.1）
+2. **PIE 驗 §7.3 流程**（若尚未）：主選單 → 開始遊戲 → 體力歸零 popup／倒數／繼續／回選單
+3. **PIE 敵人步驟 10**（若尚未）
+4. 美術換皮（U9 預留格可換成正式圖示）

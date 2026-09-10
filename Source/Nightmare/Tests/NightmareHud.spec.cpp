@@ -1,0 +1,189 @@
+#if WITH_DEV_AUTOMATION_TESTS
+
+#include "CoreMinimal.h"
+#include "Misc/AutomationTest.h"
+#include "NightmareHudLayout.h"
+#include "NightmareInventoryComponent.h"
+#include "NightmareItemInstance.h"
+#include "NightmareStaminaComponent.h"
+#include "UObject/Package.h"
+
+BEGIN_DEFINE_SPEC(FNightmareHudSpec,
+	"Nightmare.Hud",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+END_DEFINE_SPEC(FNightmareHudSpec)
+
+static UNightmareItemInstance* MakeHudStaminaItem(UObject* Outer, int32 Uses, float Delta)
+{
+	UNightmareItemInstance* Item = NewObject<UNightmareItemInstance>(Outer);
+	FNightmareItemDef Def;
+	Def.ItemId = TEXT("HudItem");
+	Def.MaxUses = Uses;
+	Def.EffectType = ENightmareItemEffectType::Stamina;
+	Def.InteractMode = ENightmareItemInteractMode::HoldToUse;
+	Def.StaminaDeltaOnUse = Delta;
+	Item->InitializeFromDef(Def);
+	return Item;
+}
+
+void FNightmareHudSpec::Define()
+{
+	Describe("UNightmareHudLayout stamina blocks", [this]()
+	{
+		It("allocates active pips plus reserved future pips", [this]()
+		{
+			const TArray<FNightmareHudStaminaBlock> Blocks = UNightmareHudLayout::BuildStaminaBlocks(
+				1000.0f,
+				1000.0f,
+				10,
+				4);
+			TestEqual(TEXT("count"), Blocks.Num(), 14);
+			TestTrue(TEXT("head"), Blocks[0].bIsHead);
+			TestTrue(TEXT("tail"), Blocks[9].bIsTail);
+			TestFalse(TEXT("head not reserved"), Blocks[0].bReserved);
+			TestTrue(TEXT("first reserved"), Blocks[10].bReserved);
+			TestTrue(TEXT("last reserved"), Blocks[13].bReserved);
+			TestFalse(TEXT("reserved unfilled"), Blocks[13].bFilled);
+		});
+
+		It("fills all active pips at full stamina and none at zero", [this]()
+		{
+			const TArray<FNightmareHudStaminaBlock> Full = UNightmareHudLayout::BuildStaminaBlocks(1000.0f, 1000.0f, 10, 4);
+			const TArray<FNightmareHudStaminaBlock> Empty = UNightmareHudLayout::BuildStaminaBlocks(0.0f, 1000.0f, 10, 4);
+			TestEqual(TEXT("full filled"), UNightmareHudLayout::CountFilledStaminaBlocks(Full), 10);
+			TestEqual(TEXT("empty filled"), UNightmareHudLayout::CountFilledStaminaBlocks(Empty), 0);
+		});
+
+		It("fills half of ten pips at 500/1000", [this]()
+		{
+			const TArray<FNightmareHudStaminaBlock> Blocks = UNightmareHudLayout::BuildStaminaBlocks(500.0f, 1000.0f, 10, 4);
+			TestEqual(TEXT("half"), UNightmareHudLayout::CountFilledStaminaBlocks(Blocks), 5);
+			TestTrue(TEXT("first filled"), Blocks[0].bFilled);
+			TestFalse(TEXT("sixth empty"), Blocks[5].bFilled);
+		});
+
+		It("keeps at least one filled pip while any stamina remains", [this]()
+		{
+			const TArray<FNightmareHudStaminaBlock> Blocks = UNightmareHudLayout::BuildStaminaBlocks(1.0f, 1000.0f, 10, 4);
+			TestEqual(TEXT("critical"), UNightmareHudLayout::CountFilledStaminaBlocks(Blocks), 1);
+		});
+
+		It("uses distinguishable head and tail colors", [this]()
+		{
+			const FLinearColor Head = UNightmareHudLayout::HeadFillColor();
+			const FLinearColor Tail = UNightmareHudLayout::TailFillColor();
+			TestFalse(TEXT("head != tail"), Head.Equals(Tail, 0.05f));
+
+			const TArray<FNightmareHudStaminaBlock> Blocks = UNightmareHudLayout::BuildStaminaBlocks(1000.0f, 1000.0f, 10, 4);
+			TestFalse(TEXT("pip colors differ"), Blocks[0].Color.Equals(Blocks[9].Color, 0.05f));
+		});
+	});
+
+	Describe("UNightmareHudLayout inventory slots", [this]()
+	{
+		It("marks empty slots unoccupied and occupied after pickup", [this]()
+		{
+			UNightmareInventoryComponent* Inv = NewObject<UNightmareInventoryComponent>(GetTransientPackage());
+			FNightmareHudBuildInput Input;
+			UNightmareHudLayout::ApplyInventoryToInput(Input, Inv, 0);
+			TArray<FNightmareHudInventorySlot> EmptySlots = UNightmareHudLayout::BuildInventorySlots(
+				Input.InventoryOccupied,
+				Input.InventoryEffects,
+				Input.SelectedInventorySlot);
+			TestEqual(TEXT("three slots"), EmptySlots.Num(), 3);
+			TestFalse(TEXT("slot0 empty"), EmptySlots[0].bOccupied);
+			TestFalse(TEXT("slot1 empty"), EmptySlots[1].bOccupied);
+			TestFalse(TEXT("slot2 empty"), EmptySlots[2].bOccupied);
+
+			Inv->TryAddItem(MakeHudStaminaItem(Inv, 1, 5.0f));
+			UNightmareHudLayout::ApplyInventoryToInput(Input, Inv, 0);
+			TArray<FNightmareHudInventorySlot> HeldSlots = UNightmareHudLayout::BuildInventorySlots(
+				Input.InventoryOccupied,
+				Input.InventoryEffects,
+				Input.SelectedInventorySlot);
+			TestTrue(TEXT("slot0 held"), HeldSlots[0].bOccupied);
+			TestFalse(TEXT("slot1 still empty"), HeldSlots[1].bOccupied);
+			TestTrue(TEXT("selected 0"), HeldSlots[0].bSelected);
+			TestFalse(TEXT("1 not selected"), HeldSlots[1].bSelected);
+		});
+
+		It("returns a spent slot to empty after use", [this]()
+		{
+			UNightmareInventoryComponent* Inv = NewObject<UNightmareInventoryComponent>(GetTransientPackage());
+			UNightmareStaminaComponent* Stamina = NewObject<UNightmareStaminaComponent>(GetTransientPackage());
+			Stamina->SetMaxStamina(100.0f);
+			Stamina->ResetStamina();
+			Inv->TryAddItem(MakeHudStaminaItem(Inv, 1, -10.0f));
+
+			FNightmareHudBuildInput Input;
+			UNightmareHudLayout::ApplyInventoryToInput(Input, Inv, 0);
+			TestTrue(TEXT("held before"), Input.InventoryOccupied[0]);
+
+			TestTrue(TEXT("used"), Inv->TryUseSlot(0, Stamina, nullptr));
+			UNightmareHudLayout::ApplyInventoryToInput(Input, Inv, 0);
+			TArray<FNightmareHudInventorySlot> After = UNightmareHudLayout::BuildInventorySlots(
+				Input.InventoryOccupied,
+				Input.InventoryEffects,
+				0);
+			TestFalse(TEXT("empty after use"), After[0].bOccupied);
+		});
+	});
+
+	Describe("UNightmareHudLayout test mode text", [this]()
+	{
+		It("omits text lines when test mode is off", [this]()
+		{
+			FNightmareHudBuildInput Input;
+			Input.bTestMode = false;
+			Input.StaminaCurrent = 1000.0f;
+			Input.StaminaMax = 1000.0f;
+			const FNightmareHudSnapshot Snapshot = UNightmareHudLayout::BuildSnapshot(Input);
+			TestEqual(TEXT("no lines"), Snapshot.TestLines.Num(), 0);
+			TestFalse(TEXT("flag"), Snapshot.bTestMode);
+		});
+
+		It("emits numeric and control lines only in test mode", [this]()
+		{
+			FNightmareHudBuildInput Input;
+			Input.bTestMode = true;
+			Input.StaminaCurrent = 1000.0f;
+			Input.StaminaMax = 1000.0f;
+			Input.MatchState = ENightmareMatchState::Playing;
+			Input.MatchElapsedSeconds = 12.5f;
+			const TArray<FString> Lines = UNightmareHudLayout::BuildTestLines(Input);
+			TestTrue(TEXT("has lines"), Lines.Num() > 0);
+			TestTrue(TEXT("stamina text"), Lines[0].Contains(TEXT("1000.0")));
+			bool bFoundControls = false;
+			for (const FString& Line : Lines)
+			{
+				if (Line.Contains(TEXT("WASD")))
+				{
+					bFoundControls = true;
+					break;
+				}
+			}
+			TestTrue(TEXT("controls"), bFoundControls);
+		});
+	});
+
+	Describe("UNightmareHudLayout status icons", [this]()
+	{
+		It("lights speed and jump icons only while effects are active", [this]()
+		{
+			FNightmareHudBuildInput Input;
+			TArray<FNightmareHudStatusIcon> Off = UNightmareHudLayout::BuildStatusIcons(Input);
+			TestEqual(TEXT("icon count"), Off.Num(), 5);
+			TestFalse(TEXT("speed off"), Off[0].bActive);
+			TestFalse(TEXT("jump off"), Off[1].bActive);
+
+			Input.bSpeedEffectActive = true;
+			Input.bJumpEffectActive = true;
+			TArray<FNightmareHudStatusIcon> On = UNightmareHudLayout::BuildStatusIcons(Input);
+			TestTrue(TEXT("speed on"), On[0].bActive);
+			TestTrue(TEXT("jump on"), On[1].bActive);
+			TestFalse(TEXT("speed color changes"), Off[0].Color.Equals(On[0].Color, 0.05f));
+		});
+	});
+}
+
+#endif

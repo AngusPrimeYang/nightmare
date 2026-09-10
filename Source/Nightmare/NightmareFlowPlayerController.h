@@ -4,6 +4,8 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerController.h"
+#include "NightmareFlowTypes.h"
+#include "NightmareItemTypes.h"
 #include "NightmareFlowPlayerController.generated.h"
 
 class UNightmareMainMenuWidget;
@@ -40,6 +42,14 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Nightmare|Flow")
 	bool IsFailPopupVisible() const;
 
+	/** True when flow is Playing and match has already gone Failed. */
+	UFUNCTION(BlueprintPure, Category = "Nightmare|Flow")
+	static bool ShouldEnterFailPopup(ENightmareFlowPhase Phase, ENightmareMatchState MatchState);
+
+	/** Shows the U5 popup if match is Failed while Playing. Safe to call from Character Tick. */
+	UFUNCTION(BlueprintCallable, Category = "Nightmare|Flow")
+	void TryDetectMatchFailed();
+
 protected:
 	void EnsureMainMenuWidget();
 	void EnsureFailPopupWidget();
@@ -57,7 +67,6 @@ protected:
 	void HandleReturnToMenuClicked();
 
 	void SetUiInputMode(bool bUiOnly);
-	void TryDetectMatchFailed();
 
 	UPROPERTY()
 	TObjectPtr<UNightmareMainMenuWidget> MainMenuWidget;

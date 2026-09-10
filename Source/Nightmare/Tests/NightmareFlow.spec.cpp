@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Misc/AutomationTest.h"
 #include "NightmareFailPopupState.h"
+#include "NightmareFlowPlayerController.h"
 #include "UObject/Package.h"
 
 BEGIN_DEFINE_SPEC(FNightmareFlowSpec,
@@ -46,6 +47,33 @@ void FNightmareFlowSpec::Define()
 
 			TestFalse(TEXT("closed"), State->IsOpen());
 			TestEqual(TEXT("remaining zero"), State->GetRemainingSeconds(), 0.0f);
+		});
+	});
+
+	Describe("ANightmareFlowPlayerController fail popup gate", [this]()
+	{
+		It("ShouldEnterFailPopup only when Playing and Match Failed", [this]()
+		{
+			TestTrue(
+				TEXT("playing failed"),
+				ANightmareFlowPlayerController::ShouldEnterFailPopup(
+					ENightmareFlowPhase::Playing,
+					ENightmareMatchState::Failed));
+			TestFalse(
+				TEXT("playing still playing"),
+				ANightmareFlowPlayerController::ShouldEnterFailPopup(
+					ENightmareFlowPhase::Playing,
+					ENightmareMatchState::Playing));
+			TestFalse(
+				TEXT("main menu failed"),
+				ANightmareFlowPlayerController::ShouldEnterFailPopup(
+					ENightmareFlowPhase::MainMenu,
+					ENightmareMatchState::Failed));
+			TestFalse(
+				TEXT("already popup"),
+				ANightmareFlowPlayerController::ShouldEnterFailPopup(
+					ENightmareFlowPhase::FailedPopup,
+					ENightmareMatchState::Failed));
 		});
 	});
 }

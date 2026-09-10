@@ -1,8 +1,8 @@
 # Nightmare — 玩法契約（第一垂直切片）
 
-> 更新日期：2026-08-27  
+> 更新日期：2026-09-10  
 > 用途：追蹤「做了什麼／做到哪」；行為對錯以 Automation Spec（`Nightmare.*`）為準，本頁只記規則與進度。  
-> 呈現層：可切第一／第三人稱（**V**）；第三人稱肩偏移，避免身體擋住準心。
+> 呈現層：可切第一／第三人稱（**V**）；第三人稱肩偏移，避免身體擋住準心。進關後左上為 **U9 圖示功能列**（色塊血條／三格物品欄／狀態色塊）；數字 HUD 僅測試模式。
 
 ---
 
@@ -29,7 +29,7 @@
 
 | 決策 | v1 選擇 | 備註 |
 |------|---------|------|
-| 持有格數 | **3** | Dev 快捷：`1`/`2`/`3` 選格 + `F` 用當前格（**P10**）；正式 UI 快捷欄仍可後做 |
+| 持有格數 | **3** | Dev 快捷：`1`/`2`/`3` 選格 + `F` 用當前格（**P10**）；左上三格為 **U9** 色塊快捷欄（空／持有／選中），美術圖示仍可後換 |
 | 滿格撿拾 | **拒絕** | 已滿不可再撿；地上物保留。`TryAddItem`→`INDEX_NONE`／`TryCollectInto` false；Spec 已鎖 |
 | 體力下降 | **全局持續消耗**（每秒或固定 tick） | 「不使用物品就會死」= 不補就會被消耗打穿，不另做「未使用加速」 |
 | 物品 delta | 可正可負 | 風險／報酬；負值不是 bug |
@@ -70,6 +70,7 @@
 | 子彈 | `Nightmare.Projectile` | `[x]` | P13–P17：`ANightmareProjectileActor` 直線飛行＋可調速度／傷害／尺寸 |
 | 敵人體力 | `Nightmare.EnemyHealth` | `[x]` | P18–P19：`UNightmareEnemyHealthComponent`＋中彈扣血歸零 Despawn |
 | 流程／UI | `Nightmare.Flow` | `[x]` | U1–U8：`ANightmareFlowGameMode`＋C++ UMG 主選單／失敗 popup＋10 秒倒數 |
+| 功能列 HUD | `Nightmare.Hud` | `[x]` | U9：C++ UMG 色塊血條／三格物品欄／狀態圖示；數字與操作提示僅 `bTestModeHud`。Spec 10 綠（2026-09-10）。**PIE 驗收見 §7.3.1（仍 `[ ]`）** |
 | 鏡頭視角 | `Nightmare.CameraView` | `[x]` | C1：1P／3P 切換；3P 右肩偏移（可改左肩）；射擊仍沿 `FollowCamera` |
 
 **完成定義：** 上表 Spec 綠 + 本頁勾選。Dev Map / Pawn 視覺組裝見 §4，不算本表阻塞。
@@ -80,9 +81,9 @@
 
 1. 階段 **F**：**完成**  
 2. 規則層 `Stamina` → `Item` → `Inventory` → `Match` → `Spawn` → `Pickup`：**完成**  
-3. **Editor 組裝：** 見 **`docs/EDITOR_DEV_SETUP.md`** — 步驟 6–9B + Pickup 煙霧已過（移動／E 撿／F 用／Dev HUD）  
+3. **Editor 組裝：** 見 **`docs/EDITOR_DEV_SETUP.md`** — 步驟 6–9B + Pickup 煙霧已過（移動／E 撿／F 用）；左上 HUD 改 **U9 圖示列**（步驟 11 待 PIE 勾）  
 4. **物品 P1–P11 + 敵人 P4–P12 + 射擊 P13–P19 已落地**；§7.1 G4 子彈灰盒仍 optional  
-5. **鏡頭 C1 已落地**（1P／3P＋3P 肩偏移）；其後美術換皮  
+5. **鏡頭 C1 已落地**（1P／3P＋3P 肩偏移）；**U9 功能列 Spec 已綠**；其後美術換皮／PIE 勾 U9  
 
 ---
 
@@ -111,7 +112,7 @@
 
 ---
 
-## 7. 待辦 backlog（2026-08-27）
+## 7. 待辦 backlog（2026-09-10）
 
 > 來源：產品／呈現討論收斂。灰盒可用 MCP／人工組裝；玩法規則仍以 C++ + Spec 為準。
 
@@ -172,7 +173,7 @@ MCP 改完關卡後 **務必 Ctrl+S**。
 | P7 | `[x]` | **敵人攻擊傷害反饋** | 與 P3 共用 `NightmareItemEffectApply::ApplyHitKnockback`（600/400）；無第二套 knockback。 |
 | P8 | `[x]` | **物品：短暫加速／減速** | `UNightmarePlayerEffectComponent` Speed；Touch 或 Hold 使用。 |
 | P9 | `[x]` | **物品：短暫改變跳躍高度** | Effect Jump／Gravity；Touch 或 Hold 使用。 |
-| P10 | `[x]` | **背包選格使用（一次一格）** | 2026-08-12 PIE 驗過：`1`/`2`/`3` 選格 + `F` 用當前格；HUD `>n<`；一次一次 `TryUseSlot(Selected)`。 |
+| P10 | `[x]` | **背包選格使用（一次一格）** | 2026-08-12 PIE 驗過：`1`/`2`/`3` 選格 + `F` 用當前格；一次一次 `TryUseSlot(Selected)`。呈現改 **U9**：選中金框；`>n<` 文字僅測試模式。 |
 | P11 | `[x]` | **玩家跳躍（Space）** | 2026-08-12 PIE 驗過：`Space` → Jump；出生點抬高後可測。 |
 | P12 | `[x]` | **敵人：浮空／步行兩種類型** | 生成時 `RollLocomotionType`（`HoverLocomotionChance` 預設 0.5）。**Hover** 維持 `HoverHeight`（預設 160）離地；**Walk** 貼地（capsule half-height + `GroundClearance`）。類型終身不隨 Chase／Wander retarget。PIE：球＝Hover、方塊＝Walk；debug 字 Cyan／Orange。Spec：`Nightmare.EnemyLocomotion`（10 綠，2026-08-13）。 |
 | P13 | `[x]` | **玩家可射擊子彈** | Dev Character **LMB** → `TryFireProjectile` 生成 `ANightmareProjectileActor`（相機方向）。Spec：`Nightmare.Projectile`（6 綠，2026-08-13）。 |
@@ -193,12 +194,46 @@ MCP 改完關卡後 **務必 Ctrl+S**。
 | U2 | `[x]` | **開始遊戲 → 進關** | 點 **開始遊戲** 才 OpenLevel／切換至 Dev 關卡並生成 Pawn；主選單隱藏。 |
 | U3 | `[x]` | **多人連線（占位、禁用）** | **多人連線** 灰字顯示；按鈕不可互動（`IsEnabled=false`／不綁 OnClicked）。啟用與 Host/Join 流程見 **`docs/MULTIPLAYER_STEAM.md`** §8.2。 |
 | U4 | `[x]` | **結束遊戲** | 點 **結束遊戲** → `UKismetSystemLibrary::QuitGame`（或同等）結束整個應用。 |
-| U5 | `[x]` | **體力歸零 popup** | 玩家體力 ≤0（`UNightmareMatchComponent` Failed）時跳出遊戲內 modal；選項：**繼續遊戲**、**回到選單**；畫面明顯顯示 **10 秒倒數**。 |
+| U5 | `[x]` | **體力歸零 popup** | 玩家體力 ≤0（`UNightmareMatchComponent` Failed）時跳出遊戲內 modal；選項：**繼續遊戲**、**回到選單**；畫面明顯顯示 **10 秒倒數**。2026-09-10 修：UE 5.8 `PlayerController` 預設不 Tick，已強制 `bCanEverTick`；角色 Tick 亦呼叫 `TryDetectMatchFailed`。 |
 | U6 | `[x]` | **繼續遊戲 → 重開一局** | 點 **繼續遊戲** 關閉 popup；重置 Match／Stamina／Inventory／刷物／敵人等 → 等同新一局（仍在關卡內，不回主選單）。 |
 | U7 | `[x]` | **回到選單** | 點 **回到選單** 卸載關卡 Pawn／HUD，回到 **U1 主選單**（全黑＋NIGHTMARE）。 |
 | U8 | `[x]` | **倒數歸零自動回選單** | popup 倒數至 **0** 時，等同自動執行 **回到選單**（U7）；未手動選擇亦離開本局。 |
+| U9 | `[x]` Spec／`[~]` PIE | **進關功能列圖示化** | 2026-09-10：C++ `UNightmareHudWidget`＋`UNightmareHudLayout`；**不改 .uasset**。預設隱藏文字；無法圖示化的數字／操作提示僅測試模式（`bTestModeHud`）。PIE 勾選見 **§7.3.1** 與 `EDITOR_DEV_SETUP` 步驟 11。 |
 
 **實作提示（非阻塞）：** 可用 `UGameInstance` 或專用 `UNightmareFlowSubsystem` 管 Menu ↔ Level 狀態；Failed 時 `SetGamePaused` + 僅 UI 可輸入；Spec filter 建議 `Nightmare.Flow`（倒數、Failed 觸發、Restart、回選單）。
+
+#### 7.3.1 U9 功能列 — 契約與 PIE 驗收
+
+**C++／Spec（已過閘，2026-09-10）：** `Nightmare.Hud` 10 綠；編譯 `NightmareEditor` Development 成功。
+
+| 檔案 | 用途 |
+|------|------|
+| `NightmareHudTypes.h` | 色塊／物品格／狀態圖示 snapshot |
+| `NightmareHudLayout.h/.cpp` | 純呈現計算（Spec 測這裡） |
+| `NightmareHudWidget.h/.cpp` | C++ UMG 左上功能列 |
+| `NightmareDevCharacter` | Tick 刷新；`bTestModeHud` 預設 **false** |
+| `Tests/NightmareHud.spec.cpp` | filter `Nightmare.Hud` |
+
+**預設畫面（測試模式關）：** 左上半透明底，由上到下：
+
+1. **體力色塊** — 10 格有效 + 後 4 格較暗**預留**（未來換圖）。左端頭＝青綠、右端尾＝深紅，中間色相漸層；亮格數＝剩餘比例。無 `Stamina: 1000 / 1000` 字。
+2. **物品欄 3 格** — 空＝暗底；持有＝依效果亮（體力綠／加速青／跳躍橙）；選中＝金框。`E` 撿入後該格由空→持有；該格用盡（`F` 且次數歸零）→空。
+3. **狀態色塊 5 格** — 加速、跳躍、勝負、敵人、視角。有效果／有敵人時變亮；勝負綠／金／紅；視角 1P 白、3P 左肩偏藍、右肩偏暖。
+
+**測試模式（Details → `Nightmare|HUD` → Test Mode Hud）：** 才顯示體力數字、物品 ID、`>n<`、Match 秒數、`Enemies: alive=N`、WASD 提示、撿／用／射擊 toast。
+
+**PIE 勾選（通過後改 `[x]`，並在 `EDITOR_DEV_SETUP` 勾選紀錄記一筆）：**
+
+| # | 項目 | 狀態 |
+|---|------|------|
+| U9.1 | 進關左上見色塊列，**沒有** `Stamina: …` 常駐字 | `[ ]` |
+| U9.2 | 體力頭尾色可辨（左青綠、右深紅）；耗體力時亮格從右往左少 | `[ ]` |
+| U9.3 | 頭尾有效格右側有較暗預留格（未來換圖空間） | `[ ]` |
+| U9.4 | 三格空欄可辨；`1`/`2`/`3` 選中金框 | `[ ]` |
+| U9.5 | `E` 撿入後該格由空→持有色 | `[ ]` |
+| U9.6 | 選中格 `F` 用盡後該格回到空欄 | `[ ]` |
+| U9.7 | 加速／跳躍物品生效時對應色塊變亮，結束後變暗 | `[ ]` |
+| U9.8 | 勾 `bTestModeHud` 才出現數字／WASD／`Enemies: alive=` | `[ ]` |
 
 ### 7.4 呈現／鏡頭
 

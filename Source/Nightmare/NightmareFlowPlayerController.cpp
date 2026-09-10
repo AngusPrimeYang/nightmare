@@ -14,9 +14,19 @@
 
 ANightmareFlowPlayerController::ANightmareFlowPlayerController()
 {
+	// UE 5.8 APlayerController does not enable tick; U5–U8 detection and countdown need it.
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = true;
+	PrimaryActorTick.bTickEvenWhenPaused = true;
+
 	bShowMouseCursor = true;
 	bMainMenuVisible = false;
 	bFailPopupVisible = false;
+}
+
+bool ANightmareFlowPlayerController::ShouldEnterFailPopup(ENightmareFlowPhase Phase, ENightmareMatchState MatchState)
+{
+	return Phase == ENightmareFlowPhase::Playing && MatchState == ENightmareMatchState::Failed;
 }
 
 void ANightmareFlowPlayerController::BeginPlay()
@@ -210,19 +220,9 @@ bool ANightmareFlowPlayerController::IsFailPopupVisible() const
 void ANightmareFlowPlayerController::TryDetectMatchFailed()
 {
 	const ANightmareFlowGameMode* FlowGM = GetWorld() ? GetWorld()->GetAuthGameMode<ANightmareFlowGameMode>() : nullptr;
-	if (!FlowGM || FlowGM->GetFlowPhase() != ENightmareFlowPhase::Playing)
-	{
-		return;
-	}
-
 	const ANightmareDevCharacter* DevChar = Cast<ANightmareDevCharacter>(GetPawn());
-	if (!DevChar)
-	{
-		return;
-	}
-
-	const UNightmareMatchComponent* Match = DevChar->GetNightmareMatch();
-	if (!Match || Match->GetMatchState() != ENightmareMatchState::Failed)
+	const UNightmareMatchComponent* Match = DevChar ? DevChar->GetNightmareMatch() : nullptr;
+	if (!FlowGM || !Match || !ShouldEnterFailPopup(FlowGM->GetFlowPhase(), Match->GetMatchState()))
 	{
 		return;
 	}

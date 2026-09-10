@@ -6,6 +6,7 @@
 #include "GameFramework/Character.h"
 #include "InputActionValue.h"
 #include "NightmareCameraViewTypes.h"
+#include "NightmareHudTypes.h"
 #include "NightmareProjectileTypes.h"
 #include "NightmareDevCharacter.generated.h"
 
@@ -13,6 +14,7 @@ class UNightmareStaminaComponent;
 class UNightmareInventoryComponent;
 class UNightmareMatchComponent;
 class UNightmarePlayerEffectComponent;
+class UNightmareHudWidget;
 class UInputComponent;
 class UCameraComponent;
 class USpringArmComponent;
@@ -35,6 +37,7 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 	virtual void PawnClientRestart() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	UFUNCTION(BlueprintCallable, Category = "Nightmare|Dev")
 	void TryCollectNearbyPickups();
@@ -97,6 +100,15 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Nightmare|Camera")
 	bool IsViewHidingOwnerMesh() const;
 
+	UFUNCTION(BlueprintPure, Category = "Nightmare|HUD")
+	bool IsTestModeHud() const { return bTestModeHud; }
+
+	UFUNCTION(BlueprintCallable, Category = "Nightmare|HUD")
+	void SetTestModeHud(bool bEnabled);
+
+	UFUNCTION(BlueprintPure, Category = "Nightmare|HUD")
+	FNightmareHudBuildInput BuildHudInput() const;
+
 protected:
 	virtual void BeginPlay() override;
 
@@ -109,7 +121,9 @@ protected:
 	void SelectSlot0();
 	void SelectSlot1();
 	void SelectSlot2();
-	void DrawDevStatusHud() const;
+	void DrawDevStatusHud();
+	void EnsureStatusHudWidget();
+	void RefreshStatusHud();
 	void ClampSelectedInventorySlot();
 	void SyncProjectileDefaultsFromBaselines();
 	bool IsGameplaySimulationActive() const;
@@ -146,6 +160,12 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Nightmare|Dev")
 	int32 SelectedInventorySlot;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Nightmare|HUD")
+	bool bTestModeHud;
+
+	UPROPERTY()
+	TObjectPtr<UNightmareHudWidget> StatusHudWidget;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Nightmare|Projectile")
 	TSubclassOf<ANightmareProjectileActor> ProjectileClass;

@@ -1,0 +1,70 @@
+// Copyright Epic Games, Inc. All Rights Reserved.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Kismet/BlueprintFunctionLibrary.h"
+#include "NightmareHudTypes.h"
+#include "NightmareHudLayout.generated.h"
+
+class UNightmareInventoryComponent;
+
+/** Pure HUD presentation helpers. Specs cover fill / occupancy / test-mode text. */
+UCLASS()
+class NIGHTMARE_API UNightmareHudLayout : public UBlueprintFunctionLibrary
+{
+	GENERATED_BODY()
+
+public:
+	UFUNCTION(BlueprintPure, Category = "Nightmare|HUD")
+	static FLinearColor HeadFillColor();
+
+	UFUNCTION(BlueprintPure, Category = "Nightmare|HUD")
+	static FLinearColor TailFillColor();
+
+	UFUNCTION(BlueprintPure, Category = "Nightmare|HUD")
+	static FLinearColor ReservedBlockColor();
+
+	UFUNCTION(BlueprintPure, Category = "Nightmare|HUD")
+	static FLinearColor DimBlockColor(const FLinearColor& FillColor);
+
+	UFUNCTION(BlueprintPure, Category = "Nightmare|HUD")
+	static FLinearColor EmptyInventoryFillColor();
+
+	UFUNCTION(BlueprintPure, Category = "Nightmare|HUD")
+	static FLinearColor OccupiedInventoryFillColor(ENightmareItemEffectType EffectType);
+
+	UFUNCTION(BlueprintPure, Category = "Nightmare|HUD")
+	static FLinearColor InventoryFrameColor(bool bOccupied, bool bSelected);
+
+	UFUNCTION(BlueprintPure, Category = "Nightmare|HUD")
+	static TArray<FNightmareHudStaminaBlock> BuildStaminaBlocks(
+		float Current,
+		float Max,
+		int32 ActiveCount,
+		int32 ReservedCount);
+
+	UFUNCTION(BlueprintPure, Category = "Nightmare|HUD")
+	static TArray<FNightmareHudInventorySlot> BuildInventorySlots(
+		const TArray<bool>& Occupied,
+		const TArray<ENightmareItemEffectType>& Effects,
+		int32 SelectedIndex);
+
+	UFUNCTION(BlueprintCallable, Category = "Nightmare|HUD")
+	static void ApplyInventoryToInput(
+		UPARAM(ref) FNightmareHudBuildInput& Input,
+		const UNightmareInventoryComponent* Inventory,
+		int32 SelectedIndex);
+
+	UFUNCTION(BlueprintPure, Category = "Nightmare|HUD")
+	static TArray<FNightmareHudStatusIcon> BuildStatusIcons(const FNightmareHudBuildInput& Input);
+
+	UFUNCTION(BlueprintPure, Category = "Nightmare|HUD")
+	static TArray<FString> BuildTestLines(const FNightmareHudBuildInput& Input);
+
+	UFUNCTION(BlueprintPure, Category = "Nightmare|HUD")
+	static FNightmareHudSnapshot BuildSnapshot(const FNightmareHudBuildInput& Input);
+
+	UFUNCTION(BlueprintPure, Category = "Nightmare|HUD")
+	static int32 CountFilledStaminaBlocks(const TArray<FNightmareHudStaminaBlock>& Blocks);
+};

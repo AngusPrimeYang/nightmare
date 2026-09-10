@@ -2,6 +2,7 @@
 
 #include "NightmareDevCharacter.h"
 
+#include "Blueprint/UserWidget.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -18,6 +19,9 @@
 #include "NightmareDevGameMode.h"
 #include "NightmareEnemySpawner.h"
 #include "NightmareFlowGameMode.h"
+#include "NightmareFlowPlayerController.h"
+#include "NightmareHudLayout.h"
+#include "NightmareHudWidget.h"
 #include "NightmareInventoryComponent.h"
 #include "NightmareItemInstance.h"
 #include "NightmareMatchComponent.h"
@@ -35,6 +39,7 @@ ANightmareDevCharacter::ANightmareDevCharacter()
 	CollectRadius = 200.0f;
 	bInvertLookY = false;
 	SelectedInventorySlot = 0;
+	bTestModeHud = false;
 	ProjectileClass = ANightmareProjectileActor::StaticClass();
 	ProjectileSpeed = 6000.0f;
 	ProjectileDamage = 5.0f;
@@ -189,6 +194,11 @@ bool ANightmareDevCharacter::IsViewHidingOwnerMesh() const
 	return GrayboxBody && GrayboxBody->bOwnerNoSee;
 }
 
+void ANightmareDevCharacter::SetTestModeHud(bool bEnabled)
+{
+	bTestModeHud = bEnabled;
+}
+
 void ANightmareDevCharacter::EnsureInputAssets()
 {
 	if (MoveAction && LookAction && JumpAction && CollectAction && UseSelectedSlotAction && SelectSlot0Action
@@ -298,12 +308,24 @@ void ANightmareDevCharacter::BeginPlay()
 	}
 	SyncProjectileDefaultsFromBaselines();
 	ApplyCameraView();
+	EnsureStatusHudWidget();
+}
+
+void ANightmareDevCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (StatusHudWidget)
+	{
+		StatusHudWidget->RemoveFromParent();
+		StatusHudWidget = nullptr;
+	}
+	Super::EndPlay(EndPlayReason);
 }
 
 void ANightmareDevCharacter::PawnClientRestart()
 {
 	Super::PawnClientRestart();
 	AddMappingContext();
+	EnsureStatusHudWidget();
 }
 
 void ANightmareDevCharacter::Tick(float DeltaSeconds)
@@ -327,6 +349,12 @@ void ANightmareDevCharacter::Tick(float DeltaSeconds)
 	}
 
 	ClampSelectedInventorySlot();
+
+	if (ANightmareFlowPlayerController* FlowPC = Cast<ANightmareFlowPlayerController>(GetController()))
+	{
+		FlowPC->TryDetectMatchFailed();
+	}
+
 	DrawDevStatusHud();
 }
 
@@ -340,14 +368,6 @@ void ANightmareDevCharacter::SelectInventorySlot(int32 SlotIndex)
 {
 	SelectedInventorySlot = SlotIndex;
 	ClampSelectedInventorySlot();
-	if (GEngine)
-	{
-		GEngine->AddOnScreenDebugMessage(
-			202,
-			1.0f,
-			FColor::Cyan,
-			FString::Printf(TEXT("Selected slot %d"), SelectedInventorySlot));
-	}
 }
 
 void ANightmareDevCharacter::SelectSlot0() { SelectInventorySlot(0); }
@@ -396,7 +416,7 @@ void ANightmareDevCharacter::TryFireProjectile()
 		ProjectileTrajectory,
 		ProjectileHalfExtents);
 
-	if (GEngine)
+	if (bTestModeHud && GEngine)
 	{
 		GEngine->AddOnScreenDebugMessage(
 			203,
@@ -406,108 +426,93 @@ void ANightmareDevCharacter::TryFireProjectile()
 	}
 }
 
-void ANightmareDevCharacter::DrawDevStatusHud() const
+FNightmareHudBuildInput ANightmareDevCharacter::BuildHudInput() const
 {
-	if (!GEngine)
-	{
-		return;
-	}
+	FNightmareHudBuildInput Input;
+	Input.bTestMode = bTestModeHud;
+	Input.StaminaCurrent = Stamina ? Stamina->GetCurrentStamina() : 0.0f;
+	Input.StaminaMax = Stamina ? Stamina->GetMaxStamina() : 0.0f;
+	Input.StaminaActiveBlocks = NightmareHudDefaults::ActiveStaminaBlocks;
+	Input.StaminaReservedBlocks = NightmareHudDefaults::ReservedStaminaBlocks;
+	Input.SelectedInventorySlot = SelectedInventorySlot;
+	Input.bSpeedEffectActive = PlayerEffects && PlayerEffects->HasActiveSpeedEffect();
+	Input.bJumpEffectActive = PlayerEffects && PlayerEffects->HasActiveJumpEffect();
+	Input.SpeedTimeRemaining = PlayerEffects ? PlayerEffects->GetSpeedTimeRemaining() : 0.0f;
+	Input.JumpTimeRemaining = PlayerEffects ? PlayerEffects->GetJumpTimeRemaining() : 0.0f;
+	Input.MatchState = Match ? Match->GetMatchState() : ENightmareMatchState::Playing;
+	Input.MatchElapsedSeconds = Match ? Match->GetElapsedSeconds() : 0.0f;
+	Input.SurviveDurationSeconds = Match ? Match->GetSurviveDurationSeconds() : 0.0f;
+	Input.CameraViewMode = CameraViewMode;
+	Input.CameraShoulder = CameraShoulder;
+	Input.ProjectileSpeed = ProjectileSpeed;
+	Input.ProjectileDamage = ProjectileDamage;
 
-	const float StaminaNow = Stamina ? Stamina->GetCurrentStamina() : 0.0f;
-	const float StaminaMax = Stamina ? Stamina->GetMaxStamina() : 0.0f;
-	GEngine->AddOnScreenDebugMessage(
-		100,
-		0.0f,
-		FColor::Green,
-		FString::Printf(TEXT("Stamina: %.1f / %.1f"), StaminaNow, StaminaMax));
+	UNightmareHudLayout::ApplyInventoryToInput(Input, Inventory, SelectedInventorySlot);
 
-	FString InvLine = FString::Printf(TEXT("Inventory (sel=%d):"), SelectedInventorySlot);
-	if (Inventory)
-	{
-		for (int32 Index = 0; Index < Inventory->GetSlotCount(); ++Index)
-		{
-			const bool bSelected = (Index == SelectedInventorySlot);
-			const UNightmareItemInstance* Item = Inventory->GetSlotItem(Index);
-			if (Item)
-			{
-				InvLine += FString::Printf(
-					TEXT(" %s[%d]%s x%d%s"),
-					bSelected ? TEXT(">") : TEXT(" "),
-					Index,
-					*Item->GetItemId().ToString(),
-					Item->GetRemainingUses(),
-					bSelected ? TEXT("<") : TEXT(""));
-			}
-			else
-			{
-				InvLine += FString::Printf(
-					TEXT(" %s[%d]-%s"),
-					bSelected ? TEXT(">") : TEXT(" "),
-					Index,
-					bSelected ? TEXT("<") : TEXT(""));
-			}
-		}
-	}
-	GEngine->AddOnScreenDebugMessage(101, 0.0f, FColor::Cyan, InvLine);
-
-	FString EffectLine = TEXT("Effects: none");
-	if (PlayerEffects)
-	{
-		EffectLine = FString::Printf(
-			TEXT("Effects: speed=%.1fs jump=%.1fs"),
-			PlayerEffects->GetSpeedTimeRemaining(),
-			PlayerEffects->GetJumpTimeRemaining());
-	}
-	GEngine->AddOnScreenDebugMessage(104, 0.0f, FColor::Magenta, EffectLine);
-
-	FString MatchLine = TEXT("Match: ?");
-	if (Match)
-	{
-		switch (Match->GetMatchState())
-		{
-		case ENightmareMatchState::Playing:
-			MatchLine = FString::Printf(TEXT("Match: Playing  t=%.1fs"), Match->GetElapsedSeconds());
-			break;
-		case ENightmareMatchState::Won:
-			MatchLine = TEXT("Match: WON");
-			break;
-		case ENightmareMatchState::Failed:
-			MatchLine = TEXT("Match: FAILED");
-			break;
-		}
-	}
-	GEngine->AddOnScreenDebugMessage(102, 0.0f, FColor::Yellow, MatchLine);
-
-	FString EnemyLine = TEXT("Enemies: (no spawner)");
 	if (const ANightmareDevGameMode* DevGM = Cast<ANightmareDevGameMode>(GetWorld() ? GetWorld()->GetAuthGameMode() : nullptr))
 	{
 		if (const ANightmareEnemySpawner* Spawner = DevGM->GetEnemySpawner())
 		{
-			const float NextIn = Spawner->GetScheduler() ? Spawner->GetScheduler()->GetTimeUntilNextSpawn() : -1.0f;
-			EnemyLine = FString::Printf(
-				TEXT("Enemies: alive=%d  next=%.1fs"),
-				Spawner->GetAliveEnemyCount(),
-				NextIn);
+			Input.bHasEnemySpawner = true;
+			Input.EnemyAliveCount = Spawner->GetAliveEnemyCount();
+			Input.EnemyNextSpawnSeconds = Spawner->GetScheduler() ? Spawner->GetScheduler()->GetTimeUntilNextSpawn() : -1.0f;
 		}
 	}
-	GEngine->AddOnScreenDebugMessage(105, 0.0f, FColor::Orange, EnemyLine);
 
-	const TCHAR* ViewLabel = (CameraViewMode == ENightmareCameraViewMode::FirstPerson) ? TEXT("1P") : TEXT("3P");
-	const TCHAR* ShoulderLabel = (CameraShoulder == ENightmareCameraShoulder::Left) ? TEXT("L") : TEXT("R");
-	GEngine->AddOnScreenDebugMessage(
-		106,
-		0.0f,
-		FColor::Silver,
-		FString::Printf(TEXT("View: %s  Shoulder: %s"), ViewLabel, ShoulderLabel));
+	return Input;
+}
 
-	GEngine->AddOnScreenDebugMessage(
-		103,
-		0.0f,
-		FColor::White,
-		FString::Printf(
-			TEXT("WASD Move  Space Jump  LMB Fire(%.0f/%.0f)  E Collect  1/2/3 Select  F Use  V View  |  Touch enemy=hit"),
-			ProjectileSpeed,
-			ProjectileDamage));
+void ANightmareDevCharacter::EnsureStatusHudWidget()
+{
+	if (StatusHudWidget)
+	{
+		return;
+	}
+
+	APlayerController* PC = Cast<APlayerController>(GetController());
+	if (!PC)
+	{
+		return;
+	}
+
+	StatusHudWidget = CreateWidget<UNightmareHudWidget>(PC, UNightmareHudWidget::StaticClass());
+	if (!StatusHudWidget)
+	{
+		return;
+	}
+
+	StatusHudWidget->SetVisibility(ESlateVisibility::HitTestInvisible);
+	StatusHudWidget->AddToViewport(50);
+	StatusHudWidget->ApplySnapshot(UNightmareHudLayout::BuildSnapshot(BuildHudInput()));
+}
+
+void ANightmareDevCharacter::RefreshStatusHud()
+{
+	EnsureStatusHudWidget();
+	if (!StatusHudWidget)
+	{
+		return;
+	}
+
+	bool bHideForFailPopup = false;
+	if (const ANightmareFlowPlayerController* FlowPC = Cast<ANightmareFlowPlayerController>(GetController()))
+	{
+		bHideForFailPopup = FlowPC->IsFailPopupVisible();
+	}
+
+	if (bHideForFailPopup)
+	{
+		StatusHudWidget->SetVisibility(ESlateVisibility::Collapsed);
+		return;
+	}
+
+	StatusHudWidget->SetVisibility(ESlateVisibility::HitTestInvisible);
+	StatusHudWidget->ApplySnapshot(UNightmareHudLayout::BuildSnapshot(BuildHudInput()));
+}
+
+void ANightmareDevCharacter::DrawDevStatusHud()
+{
+	RefreshStatusHud();
 }
 
 void ANightmareDevCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -606,7 +611,7 @@ void ANightmareDevCharacter::TryCollectNearbyPickups()
 		}
 	}
 
-	if (GEngine)
+	if (bTestModeHud && GEngine)
 	{
 		if (CollectedCount > 0)
 		{
@@ -642,7 +647,7 @@ void ANightmareDevCharacter::TryUseSelectedInventorySlot()
 	const int32 SlotIndex = SelectedInventorySlot;
 	const float StaminaBefore = Stamina->GetCurrentStamina();
 	const bool bUsed = Inventory->TryUseSlot(SlotIndex, Stamina, PlayerEffects);
-	if (GEngine)
+	if (bTestModeHud && GEngine)
 	{
 		if (bUsed)
 		{
